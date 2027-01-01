@@ -1,0 +1,17 @@
+{$DOMAIN} {
+    encode gzip zstd
+
+    # API requests routed directly to backend with TLS termination
+    handle /api/v1/* {
+        reverse_proxy backend:4000
+    }
+
+    handle /health {
+        reverse_proxy backend:4000
+    }
+
+    # Website, Downloads & Owner Admin Center
+    handle {
+        reverse_proxy web:3000
+    }
+}

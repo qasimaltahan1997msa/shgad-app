@@ -1,0 +1,40 @@
+# Secrets & Local Environment
+.env
+.env.local
+.env.*.local
+*.jks
+*.keystore
+key.properties
+keystore.properties
+service-account*.json
+.local-credentials.txt
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+web/.next/
+backend/dist/
+
+# Flutter / Dart / Android
+mobile/.dart_tool/
+mobile/.packages
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/build/
+
+# Logs & Backups
+*.log
+backups/*.sql
+backups/*.dump
+backups/*.enc
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build deliverables (published via GitHub Releases, not raw git blobs)
+dist/

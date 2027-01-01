@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" role="img" aria-label="أيقونة باقي التكيفية - الطبقة الأمامية">
+  <!-- Safe zone for Android adaptive icon (center 66% = 285x285 inside 432x432) -->
+  <g transform="translate(216 216) scale(0.58) translate(-256 -256)">
+    <circle cx="256" cy="256" r="160" fill="none" stroke="#1E3C58" stroke-width="26"/>
+    <path d="M 256 96 A 160 160 0 1 1 101 295" fill="none" stroke="#12B89F" stroke-width="26" stroke-linecap="round"/>
+    <path d="M 186 190 L 314 190 C 324 190 330 180 326 172 L 318 158 C 314 150 304 146 294 148 L 194 170 C 180 173 172 182 172 190 Z" fill="#12B89F"/>
+    <rect x="164" y="190" width="184" height="132" rx="28" fill="#F5F7FA"/>
+    <rect x="274" y="232" width="84" height="48" rx="16" fill="#087565"/>
+    <circle cx="300" cy="256" r="10" fill="#F5F7FA"/>
+  </g>
+</svg>

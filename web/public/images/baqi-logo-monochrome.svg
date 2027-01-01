@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="شعار باقي أحادي اللون">
+  <!-- Monochrome remaining ring -->
+  <circle cx="256" cy="256" r="154" fill="none" stroke="#10263B" stroke-width="24" opacity="0.22"/>
+  <path d="M 256 102 A 154 154 0 1 1 107 294" fill="none" stroke="#10263B" stroke-width="24" stroke-linecap="round"/>
+  <!-- Wallet silhouette -->
+  <path d="M 186 190 L 314 190 C 324 190 330 180 326 172 L 318 158 C 314 150 304 146 294 148 L 194 170 C 180 173 172 182 172 190 Z" fill="#10263B" opacity="0.65"/>
+  <path fill-rule="evenodd" d="M 192 190 H 320 A 28 28 0 0 1 348 218 V 232 H 290 A 16 16 0 0 0 274 248 V 264 A 16 16 0 0 0 290 280 H 348 V 294 A 28 28 0 0 1 320 322 H 192 A 28 28 0 0 1 164 294 V 218 A 28 28 0 0 1 192 190 Z" fill="#10263B"/>
+  <circle cx="300" cy="256" r="12" fill="#10263B"/>
+</svg>

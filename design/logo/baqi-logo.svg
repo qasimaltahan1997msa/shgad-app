@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="شعار شكد — محفظة تتشكل منها دائرة المتبقي">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10263B"/>
+      <stop offset="100%" stop-color="#0B1C2C"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#12B89F"/>
+      <stop offset="100%" stop-color="#087565"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded squircle app background -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)"/>
+  <!-- Subtle outer remaining track circle -->
+  <circle cx="256" cy="256" r="154" fill="none" stroke="#1E3C58" stroke-width="24"/>
+  <!-- Active remaining progress arc (~72% remaining) forming the outer circle from the wallet -->
+  <path d="M 256 102 A 154 154 0 1 1 107 294" fill="none" stroke="url(#ringGrad)" stroke-width="24" stroke-linecap="round"/>
+  <!-- Subtle inner glow halo -->
+  <circle cx="256" cy="256" r="118" fill="#14314D" opacity="0.55"/>
+  <!-- Stylized geometric wallet body seamlessly integrated inside the remaining ring -->
+  <rect x="164" y="190" width="184" height="132" rx="28" fill="#F5F7FA"/>
+  <!-- Wallet top flap fold -->
+  <path d="M 186 190 L 314 190 C 324 190 330 180 326 172 L 318 158 C 314 150 304 146 294 148 L 194 170 C 180 173 172 182 172 190 Z" fill="#12B89F"/>
+  <!-- Wallet clasp pocket on right (RTL-friendly balanced accent) -->
+  <rect x="274" y="232" width="84" height="48" rx="16" fill="#087565"/>
+  <!-- Remaining coin / dot indicator on clasp -->
+  <circle cx="300" cy="256" r="10" fill="#F5F7FA"/>
+  <!-- Subtle balance bar lines inside wallet -->
+  <rect x="190" y="226" width="62" height="12" rx="6" fill="#10263B" opacity="0.22"/>
+  <rect x="190" y="250" width="44" height="12" rx="6" fill="#087565" opacity="0.55"/>
+  <rect x="190" y="274" width="54" height="12" rx="6" fill="#10263B" opacity="0.16"/>
+</svg>

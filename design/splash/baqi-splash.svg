@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" role="img" aria-label="شاشة بدء تطبيق شكد">
+  <defs>
+    <linearGradient id="splashBg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#10263B"/>
+      <stop offset="100%" stop-color="#091927"/>
+    </linearGradient>
+    <linearGradient id="splashRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#12B89F"/>
+      <stop offset="100%" stop-color="#087565"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#splashBg)"/>
+  <circle cx="540" cy="790" r="220" fill="#087565" opacity="0.10"/>
+  <g transform="translate(540 790) scale(0.95) translate(-256 -256)">
+    <circle cx="256" cy="256" r="154" fill="none" stroke="#1E3C58" stroke-width="24"/>
+    <path d="M 256 102 A 154 154 0 1 1 107 294" fill="none" stroke="url(#splashRing)" stroke-width="24" stroke-linecap="round"/>
+    <path d="M 186 190 L 314 190 C 324 190 330 180 326 172 L 318 158 C 314 150 304 146 294 148 L 194 170 C 180 173 172 182 172 190 Z" fill="#12B89F"/>
+    <rect x="164" y="190" width="184" height="132" rx="28" fill="#F5F7FA"/>
+    <rect x="274" y="232" width="84" height="48" rx="16" fill="#087565"/>
+    <circle cx="300" cy="256" r="10" fill="#F5F7FA"/>
+  </g>
+  <text x="540" y="1100" text-anchor="middle" fill="#F5F7FA" font-family="Tajawal, sans-serif" font-size="88" font-weight="700">شكد</text>
+  <text x="540" y="1175" text-anchor="middle" fill="#8FB3C9" font-family="Tajawal, sans-serif" font-size="38" font-weight="500">مصاريفي وميزانيتي</text>
+</svg>

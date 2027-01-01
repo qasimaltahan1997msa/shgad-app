@@ -1,0 +1,17 @@
+# Supabase local/cloud configuration for Baqi
+project_id = "baqi-budget-iq"
+
+[db]
+port = 54322
+major_version = 16
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true

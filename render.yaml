@@ -1,0 +1,47 @@
+# Blueprint للنشر المجاني لخادم شكد (Backend API) على Render.com (خطة Free $0)
+services:
+  - type: web
+    name: shgad-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: node dist/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: production
+      - key: TZ
+        value: Asia/Baghdad
+      - key: BACKEND_PORT
+        value: 10000
+      - key: ALLOW_PAYMENT_SIMULATION
+        value: "false"
+      - key: ENABLE_PLAY_BILLING
+        value: "false"
+      - key: GOOGLE_PLAY_PACKAGE_NAME
+        value: iq.shgad.app
+      - key: SUPERQI_WALLET_NUMBER
+        value: "5408867991"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_ADMIN_URL
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: ENTITLEMENT_SIGNING_SECRET
+        generateValue: true
+      - key: ADMIN_TOTP_ENCRYPTION_KEY
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: no-reply@shgad.app

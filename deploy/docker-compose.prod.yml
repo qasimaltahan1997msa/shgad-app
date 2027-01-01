@@ -1,0 +1,82 @@
+# ==============================================================================
+# أرخص وأسهل بنية نشر إنتاجية كاملة (~$5-$7 شهرياً على VPS واحد + HTTPS تلقائي)
+# التشغيل: docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build
+# ==============================================================================
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: baqi_prod
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-baqi_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ../backend/migrations:/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER:-baqi_admin} -d baqi_prod"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      APP_ENV: production
+      TZ: Asia/Baghdad
+      BACKEND_PORT: 4000
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_ADMIN_URL: ${DATABASE_ADMIN_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      ENTITLEMENT_SIGNING_SECRET: ${ENTITLEMENT_SIGNING_SECRET}
+      ADMIN_TOTP_ENCRYPTION_KEY: ${ADMIN_TOTP_ENCRYPTION_KEY}
+      COOKIE_SECRET: ${COOKIE_SECRET}
+      NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+      ALLOW_PAYMENT_SIMULATION: "false"
+      ENABLE_PLAY_BILLING: "false"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@example.com}
+    volumes:
+      - ../dist:/dist:ro
+
+  web:
+    build: ../web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
+      INTERNAL_API_URL: http://backend:4000
+      NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+    volumes:
+      - ../dist:/dist:ro
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pg_data:
+  caddy_data:
+  caddy_config:

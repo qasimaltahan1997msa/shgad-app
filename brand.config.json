@@ -1,0 +1,31 @@
+{
+  "appNameAr": "شكد",
+  "appTaglineAr": "مصاريفي وميزانيتي",
+  "appFullTitleAr": "شكد — مصاريفي وميزانيتي",
+  "appNameEn": "Shgad",
+  "appTaglineEn": "My Expenses & Budget",
+  "appFullTitleEn": "Shgad — My Expenses & Budget",
+  "provisionalNoticeAr": "الاسم الرسمي المعتمد: شكد (Shgad) — معرّف الحزمة: iq.shgad.app",
+  "androidPackageId": "iq.shgad.app",
+  "defaultLocale": "ar",
+  "defaultCurrency": "IQD",
+  "defaultTimezone": "Asia/Baghdad",
+  "colors": {
+    "navy": "#10263B",
+    "petrol": "#087565",
+    "backgroundLight": "#F5F7FA",
+    "surfaceLight": "#FFFFFF",
+    "backgroundDark": "#0B1926",
+    "surfaceDark": "#132638",
+    "accentDark": "#12A892",
+    "danger": "#C83E3B",
+    "warning": "#C88A1E",
+    "success": "#087565"
+  },
+  "font": {
+    "family": "Tajawal",
+    "license": "SIL Open Font License 1.1"
+  },
+  "supportEmail": "support@shgad.app",
+  "websiteUrl": "https://shgad.app"
+}

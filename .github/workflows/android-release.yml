@@ -1,0 +1,59 @@
+name: Build Signed Android APK & AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Build channel (play_consumption recommended)'
+        required: true
+        default: 'play_consumption'
+        type: choice
+        options:
+          - play_consumption
+          - play_billing
+      api_url:
+        description: 'Production Backend API URL (HTTPS)'
+        required: true
+        default: 'https://api.shgad.app'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Run Flutter Tests & Analyze
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Decode Owner Upload Keystore from GitHub Secrets
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        working-directory: mobile/android
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > upload-keystore.jks
+          cat > keystore.properties << EOF
+          storeFile=upload-keystore.jks
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          EOF
+      - name: Build Signed Release APK & AAB
+        working-directory: mobile
+        run: |
+          flutter build apk --release --dart-define=BAQI_CHANNEL=${{ inputs.channel }} --dart-define=BAQI_DEMO_OFFLINE=false --dart-define=BAQI_API_URL=${{ inputs.api_url }}
+          flutter build appbundle --release --dart-define=BAQI_CHANNEL=${{ inputs.channel }} --dart-define=BAQI_DEMO_OFFLINE=false --dart-define=BAQI_API_URL=${{ inputs.api_url }}
+      - name: Upload Downloadable Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: baqi-android-release
+          path: |
+            mobile/build/app/outputs/flutter-apk/app-release.apk
+            mobile/build/app/outputs/bundle/release/app-release.aab
