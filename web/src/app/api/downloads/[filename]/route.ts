@@ -4,6 +4,9 @@ import { Readable } from 'stream';
 import { NextResponse } from 'next/server';
 
 const ALLOWED_FILES: Record<string, { contentType: string }> = {
+  'shgad-v1.0.0-arm64.apk': {
+    contentType: 'application/vnd.android.package-archive',
+  },
   'shgad-v1.0.0-play-debug.apk': {
     contentType: 'application/vnd.android.package-archive',
   },
@@ -28,9 +31,12 @@ export async function GET(
     return NextResponse.json({ error: 'FILE_NOT_FOUND' }, { status: 404 });
   }
 
-  const distDir = path.resolve(process.cwd(), '../dist');
-  const filePath = path.join(distDir, filename);
-  if (!fs.existsSync(filePath)) {
+  const candidates = [
+    path.resolve(process.cwd(), 'public-downloads', filename),
+    path.resolve(process.cwd(), '../dist', filename),
+  ];
+  const filePath = candidates.find((p) => fs.existsSync(p));
+  if (!filePath) {
     return NextResponse.json({ error: 'FILE_MISSING' }, { status: 404 });
   }
 

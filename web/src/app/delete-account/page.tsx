@@ -1,51 +1,51 @@
 'use client';
 
 import { useState } from 'react';
+import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { SiteFooter, SiteHeader } from '@/components/SiteHeader';
-import { apiFetch } from '@/lib/api';
+import { GoogleSignInCard, useFirebaseAuth } from '@/components/FirebaseProvider';
+import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 
 export default function DeleteAccountPage() {
-  const [email, setEmail] = useState('');
+  const { user, loading } = useFirebaseAuth();
   const [reason, setReason] = useState('');
   const [ack, setAck] = useState(false);
-  const [requestId, setRequestId] = useState<string | null>(null);
-  const [code, setCode] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   async function submitRequest(e: React.FormEvent) {
     e.preventDefault();
+    if (!user || !user.email) return;
     setErr(null);
     setMsg(null);
-    try {
-      const res = await apiFetch<any>('/api/v1/auth/deletion-request', {
-        method: 'POST',
-        body: JSON.stringify({
-          email,
-          reason,
-          requestedVia: 'web_public',
-          retentionAcknowledged: true,
-        }),
-      });
-      setRequestId(res.requestId);
-      setMsg(res.message);
-    } catch (e: any) {
-      setErr(e.message);
-    }
-  }
+    setSubmitting(true);
 
-  async function confirmCode(e: React.FormEvent) {
-    e.preventDefault();
-    if (!requestId) return;
-    setErr(null);
+    const requestId = `del_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const now = Timestamp.now();
+
     try {
-      await apiFetch(`/api/v1/auth/deletion-request/${requestId}/confirm`, {
-        method: 'POST',
-        body: JSON.stringify({ code }),
+      await setDoc(doc(db, 'deletion_requests', requestId), {
+        ownerId: user.uid,
+        email: user.email.slice(0, 320),
+        reason: reason.trim().slice(0, 1000),
+        retentionAcknowledged: true,
+        status: 'pending',
+        createdAt: now,
+        updatedAt: now,
       });
-      setMsg('تم تأكيد هويتك بنجاح وإدراج طلب الحذف للتنفيذ النهائي.');
-    } catch (e: any) {
-      setErr(e.message);
+      setMsg(
+        `تم تسجيل طلب حذف حسابك (${user.email}) برقم مرجعي ${requestId}، وسيُنفّذ الحذف الكامل خلال 7 أيام عمل.`
+      );
+      setReason('');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.CREATE, `deletion_requests/${requestId}`);
+      } catch (wrapped: unknown) {
+        setErr(wrapped instanceof Error ? wrapped.message : 'تعذّر تسجيل الطلب.');
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -53,43 +53,71 @@ export default function DeleteAccountPage() {
     <>
       <SiteHeader />
       <main className="container" style={{ paddingTop: 32, maxWidth: 720 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 12 }}>طلب حذف الحساب والبيانات (شكد)</h1>
+        <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 12 }}>
+          طلب حذف الحساب والبيانات (شكد)
+        </h1>
         <div className="card" style={{ marginBottom: 20 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>ماذا يحدث عند حذف حسابك؟</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
+            ماذا يحدث عند حذف حسابك؟
+          </h2>
           <ul style={{ paddingRight: 20, display: 'grid', gap: 6, fontSize: 14.5 }}>
-            <li><strong>البيانات المحذوفة:</strong> يتم حذف ملفك الشخصي وجميع المحافظ والحركات والميزانيات والأهداف والديون السحابية وأجهزتك وجلساتك فور إتمام التنفيذ.</li>
-            <li><strong>الاشتراكات النشطة:</strong> حذف الحساب لا يلغي تلقائياً أي اشتراك مُفوّتر خارجياً عبر المتجر (إن وُجد)؛ ويجب إلغاء التجديد إن كان مفعّلاً من قناته.</li>
-            <li><strong>السجلات المحفوظة قانونياً:</strong> تُحتفظ بسجلات الفواتير والمدفوعات والاستردادات وسجل التدقيق المحاسبي بدون بياناتك الشخصية المالية للأغراض الضريبية والمحاسبية.</li>
-            <li><strong>النسخ الاحتياطية:</strong> تُمسح النسخ الاحتياطية المشفّرة تلقائياً ضمن دورة التدوير (بحد أقصى 30 يوماً).</li>
+            <li>
+              <strong>البيانات المحذوفة:</strong> يتم حذف ملفك الشخصي وجميع بيانات الحساب المرتبطة به نهائياً فور التنفيذ.
+            </li>
+            <li>
+              <strong>البيانات المحلية على هاتفك:</strong> يمكنك حذف بيانات التطبيق محلياً في أي وقت من إعدادات الهاتف أو إلغاء التثبيت.
+            </li>
+            <li>
+              <strong>السجلات المحاسبية:</strong> تُحتفظ بسجلات الفواتير والمدفوعات للأغراض المحاسبية فقط بدون بياناتك الشخصية المالية.
+            </li>
           </ul>
         </div>
 
         {msg && <div className="alert alert-info">{msg}</div>}
         {err && <div className="alert alert-error">{err}</div>}
 
-        {!requestId ? (
+        {loading ? (
+          <div className="card">جارٍ التحقق...</div>
+        ) : !user ? (
+          <GoogleSignInCard
+            title="تأكيد الهوية بحساب Google قبل طلب الحذف"
+            subtitle="لحماية حسابك من أي طلب حذف غير مصرح به، يجب تأكيد هويتك بحساب Google المرتبط بالحساب."
+          />
+        ) : (
           <form onSubmit={submitRequest} className="card">
             <div className="field">
-              <label>البريد الإلكتروني المرتبط بالحساب</label>
-              <input type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <label>البريد الإلكتروني الموثّق</label>
+              <input className="input" value={user.email || ''} disabled />
             </div>
             <div className="field">
               <label>سبب الحذف (اختياري)</label>
-              <textarea className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <textarea
+                className="textarea"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={1000}
+              />
             </div>
-            <label style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 16, fontWeight: 600 }}>
-              <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} required />
-              اطلعت على أثر الحذف على الاشتراك والنسخ الاحتياطية والسجلات المحاسبية.
+            <label
+              style={{
+                display: 'flex',
+                gap: 10,
+                alignItems: 'center',
+                marginBottom: 16,
+                fontWeight: 600,
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={ack}
+                onChange={(e) => setAck(e.target.checked)}
+                required
+              />
+              اطلعت على أثر الحذف على الاشتراك والسجلات المحاسبية وأؤكد رغبتي بحذف حسابي.
             </label>
-            <button type="submit" className="btn btn-danger" disabled={!ack}>إرسال رمز التحقق وتأكيد الطلب</button>
-          </form>
-        ) : (
-          <form onSubmit={confirmCode} className="card">
-            <div className="field">
-              <label>أدخل رمز التحقق المكوّن من 6 أرقام المرسل لبريدك</label>
-              <input className="input" value={code} onChange={(e) => setCode(e.target.value)} required />
-            </div>
-            <button type="submit" className="btn btn-danger">تأكيد الحذف النهائي</button>
+            <button type="submit" className="btn btn-danger" disabled={!ack || submitting}>
+              {submitting ? 'جارٍ تسجيل الطلب...' : 'تأكيد إرسال طلب حذف الحساب'}
+            </button>
           </form>
         )}
       </main>

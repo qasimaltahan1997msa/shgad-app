@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "PII-free user account summary and subscription tier.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 2048 },
+        "role": { "type": "string", "pattern": "^(user|owner)$" },
+        "activeTier": { "type": "string", "pattern": "^(free|plus)$" },
+        "expiresAt": { "type": "string", "description": "Firestore Timestamp or null when free." },
+        "cloudSuspended": { "type": "boolean" },
+        "createdAt": { "type": "string", "description": "Firestore Timestamp" },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["uid", "displayName", "photoURL", "role", "activeTier", "cloudSuspended", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "User Private PII",
+      "description": "Private user email stored separately from discovery profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 320 },
+        "createdAt": { "type": "string", "description": "Firestore Timestamp" },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "SubscriptionPlan": {
+      "title": "Subscription Plan",
+      "description": "Shgad subscription plan catalog managed exclusively by the sole owner.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 40, "pattern": "^[a-z0-9_]+$" },
+        "nameAr": { "type": "string", "maxLength": 120 },
+        "tier": { "type": "string", "pattern": "^(free|plus)$" },
+        "billingPeriod": { "type": "string", "maxLength": 40 },
+        "durationDays": { "type": "integer" },
+        "features": { "type": "array", "maxItems": 20 },
+        "currencyCode": { "type": "string", "pattern": "^(IQD|USD)$" },
+        "baseAmountMinor": { "type": "integer" },
+        "termsAr": { "type": "string", "maxLength": 1000 },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["code", "nameAr", "tier", "billingPeriod", "durationDays", "features", "currencyCode", "baseAmountMinor", "termsAr", "isActive", "sortOrder", "updatedAt"]
+    },
+    "Offer": {
+      "title": "Promotional Offer",
+      "description": "Time-bound discount or bonus-days offer managed exclusively by the sole owner.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 60 },
+        "nameAr": { "type": "string", "maxLength": 120 },
+        "descriptionAr": { "type": "string", "maxLength": 500 },
+        "badgeAr": { "type": "string", "maxLength": 100 },
+        "channel": { "type": "string", "pattern": "^(web|play_billing)$" },
+        "status": { "type": "string", "pattern": "^(draft|active|paused|archived)$" },
+        "audienceType": { "type": "string", "maxLength": 40 },
+        "targetPlanCode": { "type": "string", "maxLength": 40 },
+        "benefitType": { "type": "string", "pattern": "^(percent_off|fixed_off|bonus_days)$" },
+        "benefitValue": { "type": "integer" },
+        "promoCode": { "type": "string", "maxLength": 50 },
+        "maxTotalRedemptions": { "type": "integer" },
+        "approvedRedemptions": { "type": "integer" },
+        "startsAt": { "type": "string", "description": "Firestore Timestamp" },
+        "endsAt": { "type": "string", "description": "Firestore Timestamp" },
+        "createdAt": { "type": "string", "description": "Firestore Timestamp" },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["code", "nameAr", "descriptionAr", "badgeAr", "channel", "status", "audienceType", "targetPlanCode", "benefitType", "benefitValue", "promoCode", "maxTotalRedemptions", "approvedRedemptions", "startsAt", "endsAt", "createdAt", "updatedAt"]
+    },
+    "CollectionMethod": {
+      "title": "Payment Collection Method",
+      "description": "Website manual payment collection method such as Owner SuperQi wallet.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 40 },
+        "labelAr": { "type": "string", "maxLength": 120 },
+        "instructionsAr": { "type": "string", "maxLength": 1000 },
+        "accountIdentifier": { "type": "string", "maxLength": 60 },
+        "isEnabled": { "type": "boolean" },
+        "isSimulation": { "type": "boolean" },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["code", "labelAr", "instructionsAr", "accountIdentifier", "isEnabled", "isSimulation", "updatedAt"]
+    },
+    "SubscriptionOrder": {
+      "title": "Subscription Order",
+      "description": "Customer subscription order with locked pricing and SuperQi payment reference.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 320 },
+        "planCode": { "type": "string", "maxLength": 40 },
+        "planNameAr": { "type": "string", "maxLength": 120 },
+        "offerId": { "type": "string", "maxLength": 80 },
+        "offerCode": { "type": "string", "maxLength": 60 },
+        "offerNameAr": { "type": "string", "maxLength": 120 },
+        "currencyCode": { "type": "string", "pattern": "^(IQD|USD)$" },
+        "baseAmountMinor": { "type": "integer" },
+        "discountAmountMinor": { "type": "integer" },
+        "finalAmountMinor": { "type": "integer" },
+        "durationDays": { "type": "integer" },
+        "bonusDays": { "type": "integer" },
+        "collectionMethodCode": { "type": "string", "maxLength": 40 },
+        "collectionMethodLabelAr": { "type": "string", "maxLength": 120 },
+        "collectionAccountIdentifier": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "pattern": "^(pending_payment|awaiting_review|approved|rejected|refunded)$" },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "adminNotes": { "type": "string", "maxLength": 500 },
+        "acceptedTerms": { "type": "boolean" },
+        "createdAt": { "type": "string", "description": "Firestore Timestamp" },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["orderNumber", "ownerId", "userEmail", "planCode", "planNameAr", "offerId", "offerCode", "offerNameAr", "currencyCode", "baseAmountMinor", "discountAmountMinor", "finalAmountMinor", "durationDays", "bonusDays", "collectionMethodCode", "collectionMethodLabelAr", "collectionAccountIdentifier", "status", "paymentReference", "adminNotes", "acceptedTerms", "createdAt", "updatedAt"]
+    },
+    "OpexExpense": {
+      "title": "Operational Expense",
+      "description": "Owner-tracked operational expense separated from subscription revenue.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "currencyCode": { "type": "string", "pattern": "^(IQD|USD)$" },
+        "amountMinor": { "type": "integer" },
+        "incurredDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["title", "currencyCode", "amountMinor", "incurredDate", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "Support Ticket",
+      "description": "Customer technical support ticket.",
+      "type": "object",
+      "properties": {
+        "ticketNumber": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 320 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 3000 },
+        "status": { "type": "string", "pattern": "^(open|resolved)$" },
+        "adminReply": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "description": "Firestore Timestamp" },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["ticketNumber", "ownerId", "email", "subject", "message", "status", "adminReply", "createdAt", "updatedAt"]
+    },
+    "DeletionRequest": {
+      "title": "Account Deletion Request",
+      "description": "User-submitted account and cloud data deletion request.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 320 },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "retentionAcknowledged": { "type": "boolean" },
+        "status": { "type": "string", "pattern": "^(pending|completed|cancelled)$" },
+        "createdAt": { "type": "string", "description": "Firestore Timestamp" },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["ownerId", "email", "reason", "retentionAcknowledged", "status", "createdAt", "updatedAt"]
+    },
+    "CmsContent": {
+      "title": "CMS Content",
+      "description": "Centralized maintenance flag and Arabic/English site copy.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "maxLength": 80 },
+        "valueAr": { "type": "string", "maxLength": 4000 },
+        "valueEn": { "type": "string", "maxLength": 4000 },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["key", "valueAr", "valueEn", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "Immutable Audit Log",
+      "description": "Append-only owner audit log.",
+      "type": "object",
+      "properties": {
+        "actorEmail": { "type": "string", "maxLength": 320 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 100 },
+        "targetId": { "type": "string", "maxLength": 120 },
+        "result": { "type": "string", "maxLength": 40 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["actorEmail", "actorRole", "action", "targetId", "result", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "UserProfile", "description": "Per-user PII-free account profile and active subscription tier." },
+    "/users_private/{userId}": { "schema": "UserPrivate", "description": "Per-user private email PII isolated from public discovery." },
+    "/plans/{planId}": { "schema": "SubscriptionPlan", "description": "Subscription plans catalog." },
+    "/offers/{offerId}": { "schema": "Offer", "description": "Promotional discount offers." },
+    "/collection_methods/{methodId}": { "schema": "CollectionMethod", "description": "SuperQi and manual payment collection methods." },
+    "/orders/{orderId}": { "schema": "SubscriptionOrder", "description": "Customer subscription orders and SuperQi payment verification." },
+    "/opex_expenses/{expenseId}": { "schema": "OpexExpense", "description": "Owner-only operational expenses." },
+    "/support_tickets/{ticketId}": { "schema": "SupportTicket", "description": "Customer support tickets." },
+    "/deletion_requests/{requestId}": { "schema": "DeletionRequest", "description": "Account deletion requests." },
+    "/cms_content/{key}": { "schema": "CmsContent", "description": "Maintenance switch and CMS text." },
+    "/audit_logs/{logId}": { "schema": "AuditLog", "description": "Append-only immutable owner audit trail." }
+  }
+}
