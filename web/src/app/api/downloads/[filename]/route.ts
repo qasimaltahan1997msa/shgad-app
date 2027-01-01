@@ -7,6 +7,9 @@ const ALLOWED_FILES: Record<string, { contentType: string }> = {
   'shgad-v1.0.0-arm64.apk': {
     contentType: 'application/vnd.android.package-archive',
   },
+  'Shgad-Complete-Guide-AR.pdf': {
+    contentType: 'application/pdf',
+  },
   'shgad-v1.0.0-play-debug.apk': {
     contentType: 'application/vnd.android.package-archive',
   },
@@ -34,6 +37,7 @@ export async function GET(
   const candidates = [
     path.resolve(process.cwd(), 'public-downloads', filename),
     path.resolve(process.cwd(), '../dist', filename),
+    path.resolve(process.cwd(), '../docs', filename),
   ];
   const filePath = candidates.find((p) => fs.existsSync(p));
   if (!filePath) {
@@ -49,7 +53,10 @@ export async function GET(
     headers: {
       'Content-Type': meta.contentType,
       'Content-Length': String(stat.size),
-      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Disposition':
+        meta.contentType === 'application/pdf'
+          ? `inline; filename="${filename}"`
+          : `attachment; filename="${filename}"`,
       'Cache-Control': 'no-store',
     },
   });

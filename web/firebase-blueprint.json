@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "User Profile",
-      "description": "PII-free user account summary and subscription tier.",
+      "description": "PII-free user account summary, subscription tier, and owner-only internal note.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "maxLength": 128 },
@@ -17,6 +17,17 @@
       },
       "required": ["uid", "displayName", "photoURL", "role", "activeTier", "cloudSuspended", "createdAt", "updatedAt"]
     },
+    "UserAdminNote": {
+      "title": "Sole-Owner Secret User Note",
+      "description": "Confidential internal note readable and writable exclusively by the sole owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["uid", "note", "updatedAt"]
+    },
     "UserPrivate": {
       "title": "User Private PII",
       "description": "Private user email stored separately from discovery profile.",
@@ -28,6 +39,53 @@
         "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
       },
       "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "UserPresence": {
+      "title": "Live Online Presence",
+      "description": "Real-time online heartbeat visible only to the user and sole owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 320 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "currentPath": { "type": "string", "maxLength": 120 },
+        "deviceType": { "type": "string", "pattern": "^(mobile|desktop|android_app)$" },
+        "isOnline": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["uid", "email", "displayName", "currentPath", "deviceType", "isOnline", "lastSeenAt"]
+    },
+    "ExchangeRatesConfig": {
+      "title": "Global Exchange Rates",
+      "description": "Owner-published live exchange rates snapshot and Iraqi market override.",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "pattern": "^global$" },
+        "baseCurrency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "sourceLabel": { "type": "string", "maxLength": 120 },
+        "useMarketIqdOverride": { "type": "boolean" },
+        "iraqiMarketUsdToIqd": { "type": "integer" },
+        "ratesJson": { "type": "string", "maxLength": 8000 },
+        "customOverridesJson": { "type": "string", "maxLength": 4000 },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["docId", "baseCurrency", "sourceLabel", "useMarketIqdOverride", "iraqiMarketUsdToIqd", "ratesJson", "customOverridesJson", "updatedAt"]
+    },
+    "GlobalBroadcast": {
+      "title": "Global Site Announcement",
+      "description": "Owner-controlled live announcement banner displayed across the website.",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "pattern": "^active$" },
+        "enabled": { "type": "boolean" },
+        "titleAr": { "type": "string", "maxLength": 160 },
+        "bodyAr": { "type": "string", "maxLength": 400 },
+        "ctaLabelAr": { "type": "string", "maxLength": 60 },
+        "ctaHref": { "type": "string", "maxLength": 120 },
+        "tone": { "type": "string", "pattern": "^(info|promo|warning)$" },
+        "updatedAt": { "type": "string", "description": "Firestore Timestamp" }
+      },
+      "required": ["docId", "enabled", "titleAr", "bodyAr", "ctaLabelAr", "ctaHref", "tone", "updatedAt"]
     },
     "SubscriptionPlan": {
       "title": "Subscription Plan",
@@ -183,7 +241,7 @@
       "type": "object",
       "properties": {
         "actorEmail": { "type": "string", "maxLength": 320 },
-        "actorRole": { "type": "string", "maxLength": 40 },
+        "actorRole": { "type": "string", "pattern": "^owner$" },
         "action": { "type": "string", "maxLength": 100 },
         "targetId": { "type": "string", "maxLength": 120 },
         "result": { "type": "string", "maxLength": 40 },
@@ -195,7 +253,11 @@
   },
   "firestore": {
     "/users/{userId}": { "schema": "UserProfile", "description": "Per-user PII-free account profile and active subscription tier." },
+    "/user_admin_notes/{userId}": { "schema": "UserAdminNote", "description": "Confidential internal notes readable and writable exclusively by the sole owner." },
     "/users_private/{userId}": { "schema": "UserPrivate", "description": "Per-user private email PII isolated from public discovery." },
+    "/presence/{userId}": { "schema": "UserPresence", "description": "Real-time live online heartbeat visible exclusively to the sole owner." },
+    "/exchange_rates/{docId}": { "schema": "ExchangeRatesConfig", "description": "Owner-managed live & Iraqi market exchange rates." },
+    "/broadcasts/{docId}": { "schema": "GlobalBroadcast", "description": "Owner-managed live global announcement banner." },
     "/plans/{planId}": { "schema": "SubscriptionPlan", "description": "Subscription plans catalog." },
     "/offers/{offerId}": { "schema": "Offer", "description": "Promotional discount offers." },
     "/collection_methods/{methodId}": { "schema": "CollectionMethod", "description": "SuperQi and manual payment collection methods." },

@@ -1,28 +1,26 @@
 rules_version = '2';
 
 // Assumed Data Model:
-// - /users/{userId}: uid (string, immutable), displayName (string <= 120), photoURL (string <= 2048), role ('user'|'owner'), activeTier ('free'|'plus'), expiresAt (timestamp|null, optional), cloudSuspended (bool), createdAt (timestamp, immutable), updatedAt (timestamp)
-// - /users_private/{userId}: uid (string, immutable), email (valid email <= 320, immutable), createdAt (timestamp, immutable), updatedAt (timestamp)
-// - /plans/{planId}: code (string == planId, <= 40), nameAr (string <= 120), tier ('free'|'plus'), billingPeriod (string <= 40), durationDays (int 0..3650), features (list <= 20), currencyCode ('IQD'|'USD'), baseAmountMinor (int >= 0), termsAr (string <= 1000), isActive (bool), sortOrder (int), updatedAt (timestamp)
-// - /offers/{offerId}: code, nameAr, descriptionAr, badgeAr, channel ('web'|'play_billing'), status ('draft'|'active'|'paused'|'archived'), audienceType, targetPlanCode, benefitType ('percent_off'|'fixed_off'|'bonus_days'), benefitValue (type-bounded int >= 0), promoCode, maxTotalRedemptions (int >= 0), approvedRedemptions (int >= 0), startsAt, endsAt, createdAt (immutable), updatedAt
-// - /collection_methods/{methodId}: code (string == methodId), labelAr, instructionsAr, accountIdentifier, isEnabled (bool), isSimulation (bool), updatedAt
-// - /orders/{orderId}: orderNumber, ownerId (immutable), userEmail (immutable), planCode, planNameAr, offerId, offerCode, offerNameAr, currencyCode, baseAmountMinor, discountAmountMinor, finalAmountMinor, durationDays, bonusDays, collectionMethodCode, collectionMethodLabelAr, collectionAccountIdentifier, status, paymentReference, adminNotes, acceptedTerms (bool == true), createdAt (immutable), updatedAt
-// - /opex_expenses/{expenseId}: title, currencyCode, amountMinor (> 0), incurredDate, createdAt (immutable)
-// - /support_tickets/{ticketId}: ticketNumber (immutable), ownerId (immutable), email (immutable), subject, message, status ('open'|'resolved'), adminReply, createdAt (immutable), updatedAt
-// - /deletion_requests/{requestId}: ownerId (immutable), email (immutable), reason, retentionAcknowledged (bool == true, immutable), status ('pending'|'completed'|'cancelled'), createdAt (immutable), updatedAt
-// - /cms_content/{key}: key (string == key), valueAr, valueEn, updatedAt
-// - /audit_logs/{logId}: actorEmail, actorRole ('owner'), action, targetId, result, reason, createdAt (append-only)
+// - /users/{userId}: uid (immutable), displayName, photoURL, role ('user'|'owner'), activeTier ('free'|'plus'), expiresAt (optional timestamp|null), cloudSuspended (bool), ownerNote (optional admin-only string <= 300), createdAt (immutable), updatedAt
+// - /users_private/{userId}: uid (immutable), email (verified email, immutable), createdAt (immutable), updatedAt
+// - /presence/{userId}: uid (== userId), email (== auth email), displayName, currentPath, deviceType ('mobile'|'desktop'|'android_app'), isOnline (bool), lastSeenAt (timestamp)
+// - /exchange_rates/{docId}: docId ('global'), baseCurrency (3-letter uppercase), sourceLabel, useMarketIqdOverride (bool), iraqiMarketUsdToIqd (int 500..10000), ratesJson (<= 8000), customOverridesJson (<= 4000), updatedAt
+// - /broadcasts/{docId}: docId ('active'), enabled (bool), titleAr, bodyAr, ctaLabelAr, ctaHref ('' or '^/.*'), tone ('info'|'promo'|'warning'), updatedAt
+// - /plans/{planId}, /offers/{offerId}, /collection_methods/{methodId}, /orders/{orderId}, /opex_expenses/{expenseId}, /support_tickets/{ticketId}, /deletion_requests/{requestId}, /cms_content/{key}, /audit_logs/{logId}
 //
-// Access Matrix (Sole Owner Locked to qasimaltahan1997msa@gmail.com):
-// - /users/{userId}: get: owner or sole admin; list: sole admin; create: owner (role=='user', activeTier=='free', cloudSuspended==false) or sole admin; update: owner (displayName/photoURL/updatedAt only) or sole admin; delete: sole admin
-// - /users_private/{userId}: get: owner or sole admin; list: sole admin; create: owner (matching verified auth email) or sole admin; update: owner (updatedAt only) or sole admin; delete: sole admin
+// Access Matrix (Sole Owner Locked Exclusively to qasimaltahan1997msa@gmail.com):
+// - /users/{userId}: get: owner or sole admin; list: sole admin; create: owner (unprivileged) or sole admin; update: owner (displayName/photoURL/updatedAt only) or sole admin; delete: sole admin
+// - /users_private/{userId}: get: owner or sole admin; list: sole admin; create: verified owner or sole admin; update: owner (updatedAt only) or sole admin; delete: sole admin
+// - /presence/{userId}: get: owner or sole admin; list: sole admin ONLY; create/update: verified owner for own uid only; delete: sole admin
+// - /exchange_rates/{docId}: get/list: authenticated; create/update: sole admin (docId == 'global'); delete: deny
+// - /broadcasts/{docId}: get/list: authenticated; create/update/delete: sole admin (docId == 'active')
 // - /plans/{planId}: get/list: sole admin or (authenticated && isActive == true); create/update/delete: sole admin
 // - /offers/{offerId}: get/list: sole admin or (authenticated && status == 'active'); create/update/delete: sole admin
 // - /collection_methods/{methodId}: get/list: sole admin or (authenticated && isEnabled == true); create/update/delete: sole admin
-// - /orders/{orderId}: get/list: sole admin or (authenticated && ownerId == uid); create: authenticated verified owner with authoritative plan, offer, and collection method cross-checks (status=='pending_payment', acceptedTerms==true); update: owner (pending_payment -> awaiting_review with non-whitespace paymentReference only) or sole admin; delete: deny
-// - /opex_expenses/{expenseId}: get/list/create/update/delete: sole admin
-// - /support_tickets/{ticketId}: get/list: sole admin or owner; create: authenticated verified owner (status=='open'); update/delete: sole admin
-// - /deletion_requests/{requestId}: get/list: sole admin or owner; create: authenticated verified owner (status=='pending', retentionAcknowledged==true); update: sole admin; delete: deny
+// - /orders/{orderId}: get/list: sole admin or owner; create: verified owner with authoritative plan/method/offer cross-checks; update: owner (pending_payment -> awaiting_review with non-whitespace paymentReference) or sole admin; delete: deny
+// - /opex_expenses/{expenseId}: sole admin only
+// - /support_tickets/{ticketId}: get/list: sole admin or owner; create: verified owner; update/delete: sole admin
+// - /deletion_requests/{requestId}: get/list: sole admin or owner; create: verified owner; update: sole admin; delete: deny
 // - /cms_content/{key}: get/list: authenticated; create/update/delete: sole admin
 // - /audit_logs/{logId}: get/list/create: sole admin; update/delete: deny (immutable)
 
@@ -34,8 +32,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated()
-        && request.auth.token.email == 'qasimaltahan1997msa@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.get('email', '') == 'qasimaltahan1997msa@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
     }
 
     function isOwner(userId) {
@@ -78,12 +76,75 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidUserAdminNote(data) {
+      return data.keys().hasAll(['uid', 'note', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'note', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.note is string && data.note.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
     function isValidUserPrivate(data) {
       return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
         && isValidEmail(data.email)
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPresence(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'currentPath', 'deviceType', 'isOnline', 'lastSeenAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'currentPath', 'deviceType', 'isOnline', 'lastSeenAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.currentPath is string && data.currentPath.size() >= 1 && data.currentPath.size() <= 120
+        && data.currentPath.matches("^/.*")
+        && data.deviceType in ['mobile', 'desktop', 'android_app']
+        && data.isOnline is bool
+        && data.lastSeenAt is timestamp
+        && data.lastSeenAt == request.time;
+    }
+
+    function isValidExchangeRates(data) {
+      return data.keys().hasAll([
+          'docId', 'baseCurrency', 'sourceLabel', 'useMarketIqdOverride',
+          'iraqiMarketUsdToIqd', 'ratesJson', 'customOverridesJson', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'docId', 'baseCurrency', 'sourceLabel', 'useMarketIqdOverride',
+          'iraqiMarketUsdToIqd', 'ratesJson', 'customOverridesJson', 'updatedAt'
+        ])
+        && data.docId == 'global'
+        && data.baseCurrency is string && data.baseCurrency.matches("^[A-Z]{3}$")
+        && data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 120
+        && data.useMarketIqdOverride is bool
+        && data.iraqiMarketUsdToIqd is int && data.iraqiMarketUsdToIqd >= 500 && data.iraqiMarketUsdToIqd <= 10000
+        && data.ratesJson is string && data.ratesJson.size() >= 2 && data.ratesJson.size() <= 8000
+        && data.customOverridesJson is string && data.customOverridesJson.size() >= 2 && data.customOverridesJson.size() <= 4000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBroadcast(data) {
+      return data.keys().hasAll([
+          'docId', 'enabled', 'titleAr', 'bodyAr', 'ctaLabelAr', 'ctaHref', 'tone', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'docId', 'enabled', 'titleAr', 'bodyAr', 'ctaLabelAr', 'ctaHref', 'tone', 'updatedAt'
+        ])
+        && data.docId == 'active'
+        && data.enabled is bool
+        && data.titleAr is string && data.titleAr.size() <= 160
+        && data.bodyAr is string && data.bodyAr.size() <= 400
+        && data.ctaLabelAr is string && data.ctaLabelAr.size() <= 60
+        && data.ctaHref is string && data.ctaHref.size() <= 120
+        && (data.ctaHref == '' || data.ctaHref == '/' || data.ctaHref.matches("^/[^/].*"))
+        && data.tone in ['info', 'promo', 'warning']
         && data.updatedAt is timestamp;
     }
 
@@ -104,7 +165,17 @@ service cloud.firestore {
         && data.durationDays is int && data.durationDays >= 0 && data.durationDays <= 3650
         && data.features is list && data.features.size() <= 20
         && data.currencyCode in ['IQD', 'USD']
-        && data.baseAmountMinor is int && data.baseAmountMinor >= 0 && data.baseAmountMinor <= 1000000000
+        && data.baseAmountMinor is int && data.baseAmountMinor <= 1000000000
+        && (
+          (data.tier == 'free' && data.baseAmountMinor == 0)
+          || (
+            data.tier == 'plus'
+            && (
+              (data.currencyCode == 'IQD' && data.baseAmountMinor >= 1000)
+              || (data.currencyCode == 'USD' && data.baseAmountMinor >= 100)
+            )
+          )
+        )
         && data.termsAr is string && data.termsAr.size() <= 1000
         && data.isActive is bool
         && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
@@ -159,6 +230,7 @@ service cloud.firestore {
           'isEnabled', 'isSimulation', 'updatedAt'
         ])
         && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.code.matches("^[a-z0-9_]+$")
         && data.labelAr is string && data.labelAr.size() >= 1 && data.labelAr.size() <= 120
         && data.instructionsAr is string && data.instructionsAr.size() <= 1000
         && data.accountIdentifier is string && data.accountIdentifier.size() <= 60
@@ -190,6 +262,7 @@ service cloud.firestore {
         && data.planCode in ['plus_monthly', 'plus_yearly']
         && data.planNameAr is string && data.planNameAr.size() >= 1 && data.planNameAr.size() <= 120
         && data.offerId is string && data.offerId.size() <= 80
+        && (data.offerId == '' || data.offerId.matches("^[a-zA-Z0-9_-]+$"))
         && data.offerCode is string && data.offerCode.size() <= 60
         && data.offerNameAr is string && data.offerNameAr.size() <= 120
         && data.currencyCode in ['IQD', 'USD']
@@ -200,12 +273,10 @@ service cloud.firestore {
         )
         && data.discountAmountMinor is int && data.discountAmountMinor >= 0 && data.discountAmountMinor <= data.baseAmountMinor
         && data.finalAmountMinor is int && data.finalAmountMinor >= 0 && data.finalAmountMinor == data.baseAmountMinor - data.discountAmountMinor
-        && (
-          (data.planCode == 'plus_monthly' && data.durationDays == 30)
-          || (data.planCode == 'plus_yearly' && data.durationDays == 365)
-        )
+        && data.durationDays is int && data.durationDays >= 7 && data.durationDays <= 730
         && data.bonusDays is int && data.bonusDays >= 0 && data.bonusDays <= 90
         && data.collectionMethodCode is string && data.collectionMethodCode.size() >= 1 && data.collectionMethodCode.size() <= 40
+        && data.collectionMethodCode.matches("^[a-z0-9_]+$")
         && data.collectionMethodLabelAr is string && data.collectionMethodLabelAr.size() >= 1 && data.collectionMethodLabelAr.size() <= 120
         && data.collectionAccountIdentifier is string && data.collectionAccountIdentifier.size() <= 60
         && data.status in ['pending_payment', 'awaiting_review', 'approved', 'rejected', 'refunded']
@@ -219,6 +290,7 @@ service cloud.firestore {
     function matchesStoredPlan(orderData, planData) {
       return planData.isActive == true
         && planData.tier == 'plus'
+        && orderData.planNameAr == planData.nameAr
         && orderData.baseAmountMinor == planData.baseAmountMinor
         && orderData.currencyCode == planData.currencyCode
         && orderData.durationDays == planData.durationDays;
@@ -239,6 +311,7 @@ service cloud.firestore {
 
     function matchesStoredCollectionMethod(orderData, methodData) {
       return methodData.isEnabled == true
+        && orderData.collectionMethodLabelAr == methodData.labelAr
         && orderData.collectionAccountIdentifier == methodData.accountIdentifier;
     }
 
@@ -258,6 +331,7 @@ service cloud.firestore {
         && offerData.channel == 'web'
         && offerData.targetPlanCode == orderData.planCode
         && offerData.code == orderData.offerCode
+        && offerData.nameAr == orderData.offerNameAr
         && request.time >= offerData.startsAt
         && request.time < offerData.endsAt
         && (offerData.maxTotalRedemptions == 0 || offerData.approvedRedemptions < offerData.maxTotalRedemptions)
@@ -399,6 +473,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /user_admin_notes/{userId} {
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.uid == userId
+        && isValidUserAdminNote(request.resource.data);
+    }
+
     match /users_private/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
@@ -408,8 +489,8 @@ service cloud.firestore {
           isAdmin()
           || (
             isOwner(userId)
-            && request.auth.token.email_verified == true
-            && request.resource.data.email == request.auth.token.email
+            && request.auth.token.get('email_verified', false) == true
+            && request.resource.data.email == request.auth.token.get('email', '')
           )
         );
       allow update: if isValidUserPrivate(request.resource.data)
@@ -422,6 +503,35 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt'])
           )
         );
+      allow delete: if isAdmin();
+    }
+
+    match /presence/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isOwner(userId)
+        && request.auth.token.get('email_verified', false) == true
+        && request.resource.data.uid == userId
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && isValidPresence(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /exchange_rates/{docId} {
+      allow get, list: if isAuthenticated();
+      allow create, update: if isAdmin()
+        && docId == 'global'
+        && request.resource.data.docId == docId
+        && isValidExchangeRates(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /broadcasts/{docId} {
+      allow get, list: if isAuthenticated();
+      allow create, update: if isAdmin()
+        && docId == 'active'
+        && request.resource.data.docId == docId
+        && isValidBroadcast(request.resource.data);
       allow delete: if isAdmin();
     }
 
@@ -453,10 +563,10 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow get, list: if isAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
       allow create: if isAuthenticated()
-        && request.auth.token.email_verified == true
+        && request.auth.token.get('email_verified', false) == true
         && isValidOrder(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.userEmail == request.auth.token.email
+        && request.resource.data.userEmail == request.auth.token.get('email', '')
         && request.resource.data.status == 'pending_payment'
         && request.resource.data.paymentReference == ''
         && request.resource.data.adminNotes == ''
@@ -491,10 +601,10 @@ service cloud.firestore {
     match /support_tickets/{ticketId} {
       allow get, list: if isAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
       allow create: if isAuthenticated()
-        && request.auth.token.email_verified == true
+        && request.auth.token.get('email_verified', false) == true
         && isValidSupportTicket(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email == request.auth.token.get('email', '')
         && request.resource.data.status == 'open'
         && request.resource.data.adminReply == '';
       allow update: if isAdmin()
@@ -506,10 +616,10 @@ service cloud.firestore {
     match /deletion_requests/{requestId} {
       allow get, list: if isAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
       allow create: if isAuthenticated()
-        && request.auth.token.email_verified == true
+        && request.auth.token.get('email_verified', false) == true
         && isValidDeletionRequest(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email == request.auth.token.get('email', '')
         && request.resource.data.status == 'pending';
       allow update: if isAdmin()
         && areImmutableFieldsUnchanged(['ownerId', 'email', 'createdAt', 'retentionAcknowledged'])
@@ -528,7 +638,7 @@ service cloud.firestore {
     match /audit_logs/{logId} {
       allow get, list: if isAdmin();
       allow create: if isAdmin()
-        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.actorEmail == request.auth.token.get('email', '')
         && isValidAuditLog(request.resource.data);
       allow update, delete: if false;
     }

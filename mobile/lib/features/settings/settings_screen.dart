@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../core/accounting/accounting_engine.dart';
+import '../../core/accounting/currencies.dart';
 import '../../core/accounting/money.dart';
 import '../../core/config/app_config.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/baqi_store.dart';
+import 'currencies_screen.dart';
 
 /// Account & Settings screen.
 /// STRICT GOOGLE PLAY COMPLIANCE: When built with `BAQI_CHANNEL=play_consumption` (default),
@@ -135,13 +137,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               TextField(controller: nameCtrl, decoration: InputDecoration(labelText: s.t('اسم الحساب', 'Account Name'))),
               const SizedBox(height: 8),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'IQD', label: Text('IQD د.ع')),
-                  ButtonSegment(value: 'USD', label: Text('USD \$')),
-                ],
-                selected: {currency},
-                onSelectionChanged: (v) => setS(() => currency = v.first),
+              DropdownButtonFormField<String>(
+                value: ShgadCurrencies.byCode.containsKey(currency) ? currency : 'IQD',
+                decoration: InputDecoration(labelText: s.t('عملة المحفظة', 'Wallet Currency')),
+                items: ShgadCurrencies.all
+                    .map((c) => DropdownMenuItem(
+                          value: c.code,
+                          child: Text('${c.flag} ${c.code} — ${widget.store.isArabic ? c.nameAr : c.nameEn}'),
+                        ))
+                    .toList(),
+                onChanged: (v) => setS(() => currency = v ?? 'IQD'),
               ),
               const SizedBox(height: 8),
               TextField(
@@ -369,11 +374,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: () => _addWalletDialog(s),
                   ),
                   const Divider(height: 1),
-                  SwitchListTile(
-                    secondary: const Icon(Icons.dark_mode_outlined),
-                    title: Text(s.t('الوضع الداكن', 'Dark Theme')),
-                    value: store.isDarkMode,
-                    onChanged: (_) => store.toggleDarkMode(),
+                  ListTile(
+                    leading: const Icon(Icons.currency_exchange),
+                    title: Text(s.t('العملات وأسعار الصرف والمحوّل (30+ عملة)', '30+ Currencies, Live Rates & Splitter')),
+                    subtitle: Text(
+                      s.t(
+                        'العملة الأساسية: ${store.activeCurrency} • سعر السوق: 1\$ = ${store.usdToIqdRate} د.ع',
+                        'Base: ${store.activeCurrency} • Market: 1\$ = ${store.usdToIqdRate} IQD',
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => CurrenciesRatesScreen(store: store)),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.t('ثيم التطبيق (5 ثيمات فاخرة)', 'App Theme (5 Themes)'),
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: AppTheme.options.map((opt) {
+                            final selected = store.themeId == opt.id;
+                            return ChoiceChip(
+                              selected: selected,
+                              avatar: CircleAvatar(
+                                backgroundColor: opt.accent,
+                                radius: 8,
+                              ),
+                              label: Text(store.isArabic ? opt.nameAr : opt.nameEn),
+                              onSelected: (_) => store.setThemeId(opt.id),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
                   ),
                   const Divider(height: 1),
                   ListTile(

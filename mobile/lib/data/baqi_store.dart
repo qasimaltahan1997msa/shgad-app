@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../core/accounting/accounting_engine.dart';
+import '../core/accounting/currencies.dart';
 import '../core/config/app_config.dart';
 import 'local_db.dart';
 import 'sync_client.dart';
@@ -29,6 +30,7 @@ class BaqiStore extends ChangeNotifier {
   bool onboardingCompleted = false;
   bool isArabic = true;
   bool isDarkMode = false;
+  String themeId = 'petrol';
   bool hideAmounts = false;
   bool biometricLockEnabled = false;
   bool isUnlocked = true;
@@ -40,6 +42,9 @@ class BaqiStore extends ChangeNotifier {
   int? discretionaryCapMinor;
   int usdToIqdRate = 1500; // Manual documented exchange rate (IQD per 1 USD)
   DateTime? lastExchangeRateDate;
+  Map<String, int> exchangeRatesMicros = ShgadCurrencies.defaultRatesMicros();
+  Map<String, int> customRateOverridesMicros = {'IQD': 1500 * ShgadCurrencies.scale};
+  String ratesSourceLabel = 'الأسعار المرجعية + سعر السوق العراقي';
 
   // Optional cloud account state (null = local guest mode)
   String? userEmail;
@@ -548,6 +553,39 @@ class BaqiStore extends ChangeNotifier {
 
   Future<void> toggleDarkMode() async {
     isDarkMode = !isDarkMode;
+    themeId = isDarkMode ? 'dark' : 'petrol';
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> setThemeId(String nextId) async {
+    themeId = nextId;
+    isDarkMode = nextId == 'dark';
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<bool> refreshLiveExchangeRates() async {
+    final fetched = await ShgadCurrencies.fetchLiveRatesMicros();
+    if (fetched == null) return false;
+    exchangeRatesMicros = fetched;
+    lastExchangeRateDate = DateTime.now();
+    ratesSourceLabel = 'ExchangeRate-API (open.er-api.com — مباشر)';
+    await _persist();
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> setCustomRateMicros(String currencyCode, int? rateMicros) async {
+    final code = currencyCode.toUpperCase();
+    if (rateMicros == null || rateMicros <= 0) {
+      customRateOverridesMicros.remove(code);
+    } else {
+      customRateOverridesMicros[code] = rateMicros;
+      if (code == 'IQD') {
+        usdToIqdRate = rateMicros ~/ ShgadCurrencies.scale;
+      }
+    }
     await _persist();
     notifyListeners();
   }
@@ -743,12 +781,16 @@ class BaqiStore extends ChangeNotifier {
       'onboardingCompleted': onboardingCompleted,
       'isArabic': isArabic,
       'isDarkMode': isDarkMode,
+      'themeId': themeId,
       'hideAmounts': hideAmounts,
       'biometricLockEnabled': biometricLockEnabled,
       'activeCurrency': activeCurrency,
       'salaryDay': salaryDay,
       'discretionaryCapMinor': discretionaryCapMinor,
       'usdToIqdRate': usdToIqdRate,
+      'exchangeRatesMicros': exchangeRatesMicros,
+      'customRateOverridesMicros': customRateOverridesMicros,
+      'ratesSourceLabel': ratesSourceLabel,
       'userEmail': userEmail,
       'accessToken': accessToken,
       'apiBaseUrl': api.baseUrl,
@@ -845,12 +887,24 @@ class BaqiStore extends ChangeNotifier {
     onboardingCompleted = m['onboardingCompleted'] == true;
     isArabic = m['isArabic'] != false;
     isDarkMode = m['isDarkMode'] == true;
+    themeId = (m['themeId'] as String?) ?? (isDarkMode ? 'dark' : 'petrol');
     hideAmounts = m['hideAmounts'] == true;
     biometricLockEnabled = m['biometricLockEnabled'] == true;
     activeCurrency = (m['activeCurrency'] as String?) ?? 'IQD';
     salaryDay = m['salaryDay'] as int?;
     discretionaryCapMinor = m['discretionaryCapMinor'] as int?;
     usdToIqdRate = (m['usdToIqdRate'] as int?) ?? 1500;
+    if (m['exchangeRatesMicros'] is Map) {
+      exchangeRatesMicros = (m['exchangeRatesMicros'] as Map)
+          .map((k, v) => MapEntry(k.toString(), (v as num).round()));
+    }
+    if (m['customRateOverridesMicros'] is Map) {
+      customRateOverridesMicros = (m['customRateOverridesMicros'] as Map)
+          .map((k, v) => MapEntry(k.toString(), (v as num).round()));
+    }
+    if (m['ratesSourceLabel'] is String) {
+      ratesSourceLabel = m['ratesSourceLabel'] as String;
+    }
     userEmail = m['userEmail'] as String?;
     accessToken = m['accessToken'] as String?;
     api.accessToken = accessToken;

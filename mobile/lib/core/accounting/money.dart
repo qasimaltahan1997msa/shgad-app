@@ -1,3 +1,5 @@
+import 'currencies.dart';
+
 /// Strict integer minor-unit money parser and formatter.
 /// NEVER uses floating-point arithmetic (`double`/`float`) for financial calculations.
 class Money {
@@ -13,14 +15,10 @@ class Money {
   ];
 
   static int decimalsForCurrency(String currencyCode) {
-    switch (currencyCode.toUpperCase()) {
-      case 'IQD':
-        return 0;
-      case 'USD':
-        return 2;
-      default:
-        return 2;
-    }
+    final code = currencyCode.toUpperCase();
+    final meta = ShgadCurrencies.byCode[code];
+    if (meta != null) return meta.decimals;
+    return code == 'IQD' ? 0 : 2;
   }
 
   /// Normalizes Arabic-Indic & Persian digits to ASCII digits.
@@ -32,18 +30,19 @@ class Money {
     return buffer.toString();
   }
 
-  /// Parses user money input (supports 123, ١٢٣, commas `٬` or `,`, spaces, decimals for USD)
-  /// strictly into integer minor units. Returns null if invalid.
+  /// Parses user money input strictly into integer minor units. Returns null if invalid.
   static int? parseToMinor(String rawInput, String currencyCode) {
     final normalized = normalizeDigits(rawInput).trim();
     if (normalized.isEmpty) return null;
 
-    // Remove currency suffixes, grouping commas, Arabic thousands separator ٬, and spaces
     var cleaned = normalized
         .replaceAll('د.ع', '')
         .replaceAll('IQD', '')
         .replaceAll('USD', '')
         .replaceAll('\$', '')
+        .replaceAll('€', '')
+        .replaceAll('£', '')
+        .replaceAll('₺', '')
         .replaceAll('٬', '')
         .replaceAll(',', '')
         .replaceAll(' ', '')
@@ -69,7 +68,6 @@ class Money {
       final fracStr = parts[1];
       if (fracStr.isNotEmpty && !RegExp(r'^\d+$').hasMatch(fracStr)) return null;
       if (decimals == 0) {
-        // IQD whole units: reject non-zero fractional part or ignore ".00"
         if (fracStr.isNotEmpty && int.tryParse(fracStr) != 0) {
           return null;
         }
@@ -79,51 +77,49 @@ class Money {
       }
     }
 
-    int multiplier = 1;
-    for (int i = 0; i < decimals; i++) {
-      multiplier *= 10;
-    }
-
+    final multiplier = ShgadCurrencies.pow10(decimals);
     final minor = whole * multiplier + frac;
     return isNegative ? -minor : minor;
   }
 
-  /// Formats integer minor units cleanly:
-  /// - IQD: `١٬٢٥٠٬٠٠٠ د.ع` (Arabic digits optional) or `1,250,000 د.ع` with ZERO decimals for whole amounts.
-  /// - USD: `$12.50`
+  /// Formats integer minor units cleanly across all 30+ world currencies.
+  /// Preserves exact legacy IQD (`1,250,000 د.ع`) and USD (`$12.50`) formatting.
   static String format(
     int minorUnits,
     String currencyCode, {
     bool useArabicIndic = false,
     bool hidden = false,
   }) {
+    final code = currencyCode.toUpperCase();
+    final meta = ShgadCurrencies.byCode[code];
+    final symbol = meta?.symbol ?? code;
     if (hidden) {
-      return currencyCode.toUpperCase() == 'IQD' ? '•••••• د.ع' : '\$••••';
+      if (code == 'IQD') return '•••••• د.ع';
+      if (code == 'USD') return '\$••••';
+      return '•••• $symbol';
     }
+
     final isNeg = minorUnits < 0;
     final absVal = minorUnits.abs();
-    final decimals = decimalsForCurrency(currencyCode);
+    final decimals = decimalsForCurrency(code);
 
-    String formatted;
     if (decimals == 0) {
       final grouped = _groupThousands(absVal.toString(), useArabicIndic ? '٬' : ',');
       final digits = useArabicIndic ? _toArabicDigits(grouped) : grouped;
-      formatted = '${isNeg ? '-' : ''}$digits د.ع';
-    } else {
-      int divisor = 1;
-      for (int i = 0; i < decimals; i++) {
-        divisor *= 10;
-      }
-      final whole = absVal ~/ divisor;
-      final frac = (absVal % divisor).toString().padLeft(decimals, '0');
-      final grouped = _groupThousands(whole.toString(), ',');
-      formatted = '${isNeg ? '-' : ''}\$$grouped.$frac';
+      return '${isNeg ? '-' : ''}$digits $symbol';
     }
-    return formatted;
+
+    final divisor = ShgadCurrencies.pow10(decimals);
+    final whole = absVal ~/ divisor;
+    final frac = (absVal % divisor).toString().padLeft(decimals, '0');
+    final grouped = _groupThousands(whole.toString(), ',');
+    if (code == 'USD') {
+      return '${isNeg ? '-' : ''}\$$grouped.$frac';
+    }
+    return '${isNeg ? '-' : ''}$grouped.$frac $symbol';
   }
 
   /// Exact integer exchange conversion using rational rate (numerator / denominator).
-  /// Example: 1 USD (100 cents) at 1,500 IQD/USD -> rateNumerator = 1500, rateDenominator = 100.
   static int convertMinor({
     required int sourceMinor,
     required int rateNumerator,
